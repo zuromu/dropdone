@@ -103,6 +103,7 @@ Sources/Dropdone/
   LoginItem.swift       the open at login setting
   Assets.xcassets       the app icon
 Tests/DropdoneTests/    unit tests for the store
+Tests/DropdoneUITests/  UI tests for the panel views
 project.yml             XcodeGen settings (the .xcodeproj is generated)
 ```
 

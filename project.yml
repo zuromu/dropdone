@@ -38,6 +38,22 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.zuromu.dropdone.tests
+  DropdoneUITests:
+    type: bundle.unit-test
+    platform: macOS
+    # Hosts the SwiftUI views in an offscreen window so view checks run headless
+    # without Accessibility permissions or touching the user's items file.
+    sources:
+      - Tests/DropdoneUITests
+      - Sources/Dropdone/Item.swift
+      - Sources/Dropdone/Store.swift
+      - Sources/Dropdone/LoginItem.swift
+      - Sources/Dropdone/ItemRow.swift
+      - Sources/Dropdone/HistoryView.swift
+      - Sources/Dropdone/ContentView.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zuromu.dropdone.uitests
 schemes:
   Dropdone:
     build:
@@ -49,5 +65,6 @@ schemes:
       config: Debug
       targets:
         - DropdoneTests
+        - DropdoneUITests
     archive:
       config: Release
