@@ -52,6 +52,8 @@ targets:
       - Sources/Dropdone/ItemRow.swift
       - Sources/Dropdone/HistoryView.swift
       - Sources/Dropdone/ContentView.swift
+      - Sources/Dropdone/GlobalShortcut.swift
+      - Sources/Dropdone/AppDelegate.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.zuromu.dropdone.uitests
