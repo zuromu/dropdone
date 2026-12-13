@@ -16,8 +16,11 @@ struct ItemRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Button {
-                // Save an active rename first. An empty name removes the item, so the toggle does nothing.
+                // Save any active rename first. An empty name removes the item, so the toggle does nothing.
                 finishEditing()
+                if editingID != nil {
+                    editingID = nil
+                }
                 store.toggle(item.id)
             } label: {
                 Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle")

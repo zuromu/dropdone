@@ -98,6 +98,60 @@ final class ContentViewUITests: XCTestCase {
         XCTAssertEqual(reloaded.items.first?.isDone, true)
     }
 
+    func testCheckingAnotherRowSavesRenameInProgress() throws {
+        let store = Store(fileURL: fileURL)
+        store.add(title: "First")
+        store.add(title: "Second")
+
+        let host = hostView(for: store)
+        let firstRow = try XCTUnwrap(waitForRowView(at: 0, in: host))
+        doubleClick(firstRow, at: NSPoint(x: firstRow.bounds.midX, y: firstRow.bounds.midY))
+
+        let textField = try XCTUnwrap(waitForTextField(in: host))
+        edit(textField, to: "First updated")
+
+        let secondRow = try XCTUnwrap(waitForRowView(at: 1, in: host))
+        let fieldFrame = textField.convert(textField.bounds, to: firstRow)
+        let checkboxPoint = firstRow.convert(NSPoint(x: fieldFrame.minX - 19, y: fieldFrame.midY), to: secondRow)
+        click(secondRow, at: NSPoint(x: checkboxPoint.x, y: secondRow.bounds.midY))
+
+        XCTAssertTrue(waitUntil {
+            store.items.map(\.title) == ["First updated", "Second"]
+                && store.items.map(\.isDone) == [false, true]
+        })
+        XCTAssertTrue(waitUntil { self.editableTextField(in: host) == nil })
+        let reloaded = Store(fileURL: fileURL)
+        XCTAssertEqual(reloaded.items.map(\.title), ["First updated", "Second"])
+        XCTAssertEqual(reloaded.items.map(\.isDone), [false, true])
+    }
+
+    func testCheckingAnotherRowRemovesClearedRename() throws {
+        let store = Store(fileURL: fileURL)
+        store.add(title: "First")
+        store.add(title: "Second")
+
+        let host = hostView(for: store)
+        let firstRow = try XCTUnwrap(waitForRowView(at: 0, in: host))
+        doubleClick(firstRow, at: NSPoint(x: firstRow.bounds.midX, y: firstRow.bounds.midY))
+
+        let textField = try XCTUnwrap(waitForTextField(in: host))
+        edit(textField, to: "   ")
+
+        let secondRow = try XCTUnwrap(waitForRowView(at: 1, in: host))
+        let fieldFrame = textField.convert(textField.bounds, to: firstRow)
+        let checkboxPoint = firstRow.convert(NSPoint(x: fieldFrame.minX - 19, y: fieldFrame.midY), to: secondRow)
+        click(secondRow, at: NSPoint(x: checkboxPoint.x, y: secondRow.bounds.midY))
+
+        XCTAssertTrue(waitUntil {
+            store.items.map(\.title) == ["Second"]
+                && store.items.map(\.isDone) == [true]
+        })
+        XCTAssertTrue(waitUntil { self.editableTextField(in: host) == nil })
+        let reloaded = Store(fileURL: fileURL)
+        XCTAssertEqual(reloaded.items.map(\.title), ["Second"])
+        XCTAssertEqual(reloaded.items.map(\.isDone), [true])
+    }
+
     func testOpeningHistorySavesRenameInProgress() throws {
         let store = Store(fileURL: fileURL)
         store.add(title: "Buy milk")
@@ -135,10 +189,12 @@ final class ContentViewUITests: XCTestCase {
         XCTAssertTrue(waitUntil { store.items.map(\.title) == ["Buy oat milk"] })
         XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Buy oat milk"])
     }
+}
 
-    // MARK: - Hosting and interaction helpers
+// MARK: - Hosting and interaction helpers
 
-    private func hostView(for store: Store) -> NSHostingView<ContentView> {
+private extension ContentViewUITests {
+    func hostView(for store: Store) -> NSHostingView<ContentView> {
         let hostingView = NSHostingView(rootView: ContentView(store: store))
         hostingView.frame = NSRect(x: 0, y: 0, width: 320, height: 320)
 
@@ -159,11 +215,11 @@ final class ContentViewUITests: XCTestCase {
         return hostingView
     }
 
-    private func pumpRunLoop(for duration: TimeInterval = 0.05) {
+    func pumpRunLoop(for duration: TimeInterval = 0.05) {
         RunLoop.main.run(until: Date().addingTimeInterval(duration))
     }
 
-    private func waitUntil(timeout: TimeInterval = 5, condition: () -> Bool) -> Bool {
+    func waitUntil(timeout: TimeInterval = 5, condition: () -> Bool) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if condition() {
@@ -174,7 +230,7 @@ final class ContentViewUITests: XCTestCase {
         return condition()
     }
 
-    private func waitForRowView(at row: Int, in root: NSView) -> NSTableRowView? {
+    func waitForRowView(at row: Int, in root: NSView) -> NSTableRowView? {
         var found: NSTableRowView?
         _ = waitUntil {
             root.window?.layoutIfNeeded()
@@ -192,7 +248,7 @@ final class ContentViewUITests: XCTestCase {
         return found
     }
 
-    private func waitForTextField(in root: NSView) -> NSTextField? {
+    func waitForTextField(in root: NSView) -> NSTextField? {
         var found: NSTextField?
         _ = waitUntil {
             root.window?.layoutIfNeeded()
@@ -202,11 +258,11 @@ final class ContentViewUITests: XCTestCase {
         return found
     }
 
-    private func editableTextField(in root: NSView) -> NSTextField? {
+    func editableTextField(in root: NSView) -> NSTextField? {
         firstSubview(of: NSTextField.self, in: root) { $0.isEditable }
     }
 
-    private func firstSubview<T: NSView>(
+    func firstSubview<T: NSView>(
         of type: T.Type,
         in view: NSView,
         where predicate: (T) -> Bool = { _ in true }
@@ -222,7 +278,7 @@ final class ContentViewUITests: XCTestCase {
         return nil
     }
 
-    private func click(_ view: NSView, at pointInView: NSPoint, count: Int = 1) {
+    func click(_ view: NSView, at pointInView: NSPoint, count: Int = 1) {
         guard let testWindow = view.window else {
             XCTFail("Missing window for view")
             return
@@ -262,17 +318,17 @@ final class ContentViewUITests: XCTestCase {
         pumpRunLoop()
     }
 
-    private func doubleClick(_ view: NSView, at pointInView: NSPoint) {
+    func doubleClick(_ view: NSView, at pointInView: NSPoint) {
         click(view, at: pointInView, count: 2)
     }
 
-    private func edit(_ textField: NSTextField, to newText: String) {
+    func edit(_ textField: NSTextField, to newText: String) {
         textField.stringValue = newText
         NotificationCenter.default.post(name: NSControl.textDidChangeNotification, object: textField)
         pumpRunLoop(for: 0.02)
     }
 
-    private func submit(_ textField: NSTextField) {
+    func submit(_ textField: NSTextField) {
         if let action = textField.action {
             NSApp.sendAction(action, to: textField.target, from: textField)
         }
