@@ -3,6 +3,10 @@ import SwiftUI
 struct ContentView: View {
     let store: Store
     @State private var editingID: Item.ID?
+    /// Rows whose text field is mounted, so we know whether a row can save or remove itself.
+    @State private var activeEditorIDs: Set<Item.ID> = []
+    @State private var pendingNewItemID: Item.ID?
+    @State private var scrollTask: Task<Void, Never>?
     @State private var showHistory = false
     @State private var opensAtLogin = LoginItem.isEnabled
     /// Clear asks for a second click, because it deletes for good.
@@ -45,10 +49,15 @@ struct ContentView: View {
                 ScrollViewReader { proxy in
                     List {
                         ForEach(store.openItems) { item in
-                            ItemRow(item: item, store: store, editingID: $editingID)
-                                .listRowSeparator(.hidden)
-                                .listRowBackground(Color.clear)
-                                .listRowInsets(EdgeInsets(top: 3, leading: 0, bottom: 3, trailing: 0))
+                            ItemRow(
+                                item: item,
+                                store: store,
+                                editingID: $editingID,
+                                activeEditorIDs: $activeEditorIDs
+                            )
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 3, leading: 0, bottom: 3, trailing: 0))
                         }
                         .onMove { source, destination in
                             store.move(from: source, to: destination)
@@ -61,10 +70,41 @@ struct ContentView: View {
                     .frame(height: listHeight)
                     .animation(.smooth, value: store.openItems)
                     .onChange(of: editingID) { _, id in
-                        guard let id else { return }
-                        withAnimation(.smooth) {
-                            proxy.scrollTo(id)
+                        discardUnmountedBlankItems()
+                        guard editingID == id else { return }
+                        scrollTask?.cancel()
+                        scrollTask = nil
+                        guard let id else {
+                            pendingNewItemID = nil
+                            return
                         }
+                        let isNewItem = pendingNewItemID == id
+                        pendingNewItemID = nil
+                        proxy.scrollTo(id, anchor: isNewItem ? .bottom : nil)
+                        guard isNewItem else { return }
+                        // Offscreen rows use estimated heights and NSTableView can mount a row in its
+                        // overdraw buffer before it enters the visible area, so settle after it mounts.
+                        scrollTask = Task { @MainActor in
+                            var settlePasses = 0
+                            for _ in 0 ..< 20 {
+                                try? await Task.sleep(for: .milliseconds(30))
+                                guard !Task.isCancelled, editingID == id else { return }
+                                proxy.scrollTo(id, anchor: .bottom)
+                                if activeEditorIDs.contains(id) {
+                                    settlePasses += 1
+                                    if settlePasses >= 2 {
+                                        break
+                                    }
+                                }
+                            }
+                            if !Task.isCancelled {
+                                scrollTask = nil
+                            }
+                        }
+                    }
+                    .onDisappear {
+                        scrollTask?.cancel()
+                        scrollTask = nil
                     }
                     .overlay {
                         if store.openItems.isEmpty {
@@ -91,7 +131,10 @@ struct ContentView: View {
                     .disabled(store.history.isEmpty)
                 } else {
                     Button {
-                        editingID = store.add()
+                        let id = store.add()
+                        pendingNewItemID = id
+                        editingID = id
+                        discardUnmountedBlankItems()
                     } label: {
                         Label("Add", systemImage: "plus")
                     }
@@ -104,6 +147,8 @@ struct ContentView: View {
 
                 Button(showHistory ? "Back" : "History") {
                     editingID = nil
+                    pendingNewItemID = nil
+                    discardUnmountedBlankItems()
                     confirmClear = false
                     showHistory.toggle()
                 }
@@ -138,13 +183,30 @@ struct ContentView: View {
             opensAtLogin = LoginItem.isEnabled
         }
         .onDisappear {
+            scrollTask?.cancel()
+            scrollTask = nil
+            pendingNewItemID = nil
             confirmClear = false
+            if let id = editingID, !activeEditorIDs.contains(id) {
+                editingID = nil
+            }
+            discardUnmountedBlankItems()
         }
         .onChange(of: store.history) {
             confirmClear = false
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             opensAtLogin = LoginItem.isEnabled
+        }
+    }
+
+    /// Removes empty items that were abandoned before their text field ever appeared.
+    private func discardUnmountedBlankItems() {
+        let abandoned = store.items
+            .filter { $0.title.isEmpty && $0.id != editingID && !activeEditorIDs.contains($0.id) }
+            .map(\.id)
+        for id in abandoned {
+            store.delete(id)
         }
     }
 }

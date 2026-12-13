@@ -4,6 +4,7 @@ struct ItemRow: View {
     let item: Item
     let store: Store
     @Binding var editingID: Item.ID?
+    @Binding var activeEditorIDs: Set<Item.ID>
 
     @State private var draft = ""
     @State private var isEditingDraft = false
@@ -37,6 +38,7 @@ struct ItemRow: View {
                     .onAppear {
                         draft = item.title
                         isEditingDraft = true
+                        activeEditorIDs.insert(item.id)
                         isFocused = true
                     }
                     .onDisappear(perform: finishEditing)
@@ -78,6 +80,7 @@ struct ItemRow: View {
         // Return, Escape, losing focus, switching away, toggling, or quitting all end up here, so only run once.
         guard isEditingDraft else { return }
         isEditingDraft = false
+        activeEditorIDs.remove(item.id)
         if editingID == item.id {
             editingID = nil
         }
