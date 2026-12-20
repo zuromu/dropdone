@@ -29,13 +29,14 @@ targets:
   DropdoneTests:
     type: bundle.unit-test
     platform: macOS
-    # Compile only the model, store, and login item files straight into the
+    # Compile only the model, store, login item, and shortcut files straight into the
     # test bundle instead of hosting the whole app.
     sources:
       - Tests/DropdoneTests
       - Sources/Dropdone/Item.swift
       - Sources/Dropdone/Store.swift
       - Sources/Dropdone/LoginItem.swift
+      - Sources/Dropdone/GlobalShortcut.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.zuromu.dropdone.tests
