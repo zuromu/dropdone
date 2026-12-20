@@ -86,7 +86,7 @@ struct ContentView: View {
                         // overdraw buffer before it enters the visible area, so settle after it mounts.
                         scrollTask = Task { @MainActor in
                             var settlePasses = 0
-                            for _ in 0 ..< 20 {
+                            for _ in 0 ..< 100 {
                                 try? await Task.sleep(for: .milliseconds(30))
                                 guard !Task.isCancelled, editingID == id else { return }
                                 proxy.scrollTo(id, anchor: .bottom)
