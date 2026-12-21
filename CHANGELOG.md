@@ -7,6 +7,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Added
 - Press Control-Option-D to open or close the panel from any app
 
+### Changed
+- README explains that pressing Escape while renaming saves the item, the same as Return
+
 ### Fixed
 - Open at login now opens Login Items in System Settings when the system needs you to approve it
 - Clear in History also removes an item you checked a moment ago
