@@ -51,7 +51,7 @@ Most todo apps want a whole window and a system for organizing your life. Someti
 | Press Control-Option-D | The panel opens or closes from any app, without going to the menu bar first |
 | Click the circle on the left | Check or uncheck an item. A checked item fades, then moves to History after 5 seconds. Click the circle again before that to undo |
 | Click **Add** or press Command-N | A new item appears, ready to type in |
-| Double click an item | Edit its name, press Return to save |
+| Double click an item | Edit its name. Press Return or Escape to save |
 | Drag an item | Move it up or down |
 | Right click an item | Delete it |
 | Click **History** | See your finished items, newest first |
