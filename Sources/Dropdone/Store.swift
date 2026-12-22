@@ -149,10 +149,7 @@ final class Store {
 
     /// Renames an item. An empty name removes the item, and pasted lines are joined into one.
     func rename(_ id: Item.ID, to title: String) {
-        let trimmed = title.split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
+        let trimmed = Self.cleanTitle(title)
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         if trimmed.isEmpty {
             items.remove(at: index)
@@ -164,6 +161,14 @@ final class Store {
             items[index].title = trimmed
         }
         save()
+    }
+
+    /// Trims spaces and joins pasted lines into one.
+    private static func cleanTitle(_ title: String) -> String {
+        title.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 
     func delete(_ id: Item.ID) {
@@ -205,7 +210,12 @@ final class Store {
             try? FileManager.default.moveItem(at: fileURL, to: backup)
             return
         }
-        items = saved.filter { !$0.title.isEmpty }
+        // Older versions saved pasted lines as they were, so clean those names up too.
+        items = saved.compactMap { item in
+            var item = item
+            item.title = Self.cleanTitle(item.title)
+            return item.title.isEmpty ? nil : item
+        }
         archiveReadyItems(at: clock)
         restartUndoAheadOfClock()
         scheduleNextArchive()
