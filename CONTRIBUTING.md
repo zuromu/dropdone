@@ -15,11 +15,13 @@ You need macOS 26 and a recent Xcode.
 1. Make a branch from `main`. Use a short name like `feat/something`, `fix/something` or `docs/something`.
 2. Keep the change small and focused on one thing.
 3. Add or update tests if you touched `Store.swift` or `Item.swift`.
+   If you add a Swift file, run `xcodegen` again. Until then the project does not include it, so a new test file is skipped without an error. The test targets only build the source files listed for them in `project.yml`, so if the tests need a new source file, add it there too.
 4. Run the checks before you push:
 
    ```bash
    swiftformat .
    swiftlint --strict
+   xcodegen
    xcodebuild test -scheme Dropdone -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
    ```
 
