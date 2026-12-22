@@ -309,6 +309,31 @@ extension ContentViewUITests {
         XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Buy oat milk"])
     }
 
+    func testClearAsksForSecondClickBeforeDeletingHistory() throws {
+        let store = Store(fileURL: fileURL, archiveDelay: 0)
+        store.toggle(store.add(title: "Buy milk"))
+        store.toggle(store.add(title: "Call mom"))
+        store.add(title: "Still to do")
+        XCTAssertEqual(store.history.count, 2)
+
+        let host = hostView(for: store)
+        let moreMenu = try XCTUnwrap(firstSubview(of: NSPopUpButton.self, in: host))
+        let menuFrame = moreMenu.convert(moreMenu.bounds, to: host)
+        click(host, at: NSPoint(x: menuFrame.minX - 36, y: menuFrame.midY))
+        XCTAssertTrue(waitUntil { self.firstSubview(of: NSTableView.self, in: host)?.numberOfRows == 2 })
+
+        let clearPoint = NSPoint(x: 24, y: menuFrame.midY)
+        click(host, at: clearPoint)
+        pumpRunLoop(for: 0.3)
+        XCTAssertEqual(store.history.count, 2)
+        XCTAssertEqual(Store(fileURL: fileURL).items.count, 3)
+
+        click(host, at: clearPoint)
+        XCTAssertTrue(waitUntil { store.history.isEmpty })
+        XCTAssertEqual(store.items.map(\.title), ["Still to do"])
+        XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Still to do"])
+    }
+
     private func pressEscape(in textField: NSTextField) {
         guard let testWindow = textField.window,
               let escape = NSEvent.keyEvent(
