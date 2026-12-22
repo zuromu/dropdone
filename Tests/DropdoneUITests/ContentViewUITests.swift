@@ -222,10 +222,12 @@ final class ContentViewUITests: XCTestCase {
         return nil
     }
 
-    private func click(_ view: NSView, at pointInView: NSPoint, count: Int = 1) {
+    /// Returns how many seconds it took to send the clicks.
+    @discardableResult
+    private func click(_ view: NSView, at pointInView: NSPoint, count: Int = 1) -> TimeInterval {
         guard let testWindow = view.window else {
             XCTFail("Missing window for view")
-            return
+            return 0
         }
         let windowPoint = view.convert(pointInView, to: nil)
         let now = ProcessInfo.processInfo.systemUptime
@@ -259,11 +261,19 @@ final class ContentViewUITests: XCTestCase {
                 testWindow.sendEvent(mouseUp)
             }
         }
+        let duration = ProcessInfo.processInfo.systemUptime - now
         pumpRunLoop()
+        return duration
     }
 
-    private func doubleClick(_ view: NSView, at pointInView: NSPoint) {
-        click(view, at: pointInView, count: 2)
+    /// SwiftUI times the gap between the clicks itself, so on a busy Mac a slow pair counts as two single clicks.
+    /// Only a slow pair is sent again, so a double click that really does nothing still fails the test.
+    private func doubleClick(_ row: NSView, at pointInRow: NSPoint) {
+        for _ in 1 ... 10 {
+            let duration = click(row, at: pointInRow, count: 2)
+            let opened = waitUntil(timeout: 1) { self.editableTextField(in: row) != nil }
+            if opened || duration < 0.1 { return }
+        }
     }
 
     private func edit(_ textField: NSTextField, to newText: String) {

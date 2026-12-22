@@ -97,22 +97,24 @@ final class StorePersistenceTests: XCTestCase {
         XCTAssertEqual(onDisk.map(\.completedAt), saved.map(\.completedAt) + [nil])
     }
 
+    @MainActor
     func testEachReloadedItemArchivesWhenItsOwnUndoTimeIsOver() async throws {
-        let now = Date()
+        var current = Date()
         let saved = [
-            Item(title: "checked first", isDone: true, completedAt: now.addingTimeInterval(-57)),
-            Item(title: "checked second", isDone: true, completedAt: now),
+            Item(title: "checked first", isDone: true, completedAt: current.addingTimeInterval(-59.7)),
+            Item(title: "checked second", isDone: true, completedAt: current),
         ]
         try FileManager.default.createDirectory(
             at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true
         )
         try JSONEncoder().encode(saved).write(to: fileURL)
 
-        let store = Store(fileURL: fileURL, archiveDelay: 60)
+        let store = Store(fileURL: fileURL, archiveDelay: 60, now: { current })
         XCTAssertEqual(store.openItems.map(\.title), ["checked first", "checked second"])
 
-        // The first item had about 3 seconds left, so it must not wait for the second one.
-        try await Task.sleep(for: .seconds(5))
+        // The first item had about 0.3 seconds left, so it must not wait for the second one.
+        current = current.addingTimeInterval(0.4)
+        try await waitForClock(current, on: store)
         XCTAssertEqual(store.openItems.map(\.title), ["checked second"])
         XCTAssertEqual(store.history.map(\.title), ["checked first"])
     }
@@ -132,6 +134,7 @@ final class StorePersistenceTests: XCTestCase {
         XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Fresh"])
     }
 
+    @MainActor
     func testCheckedItemArchivesAfterClockIsSetBackWhileRunning() async throws {
         var current = Date()
         let store = Store(fileURL: fileURL, archiveDelay: 0.5, now: { current })
@@ -140,12 +143,12 @@ final class StorePersistenceTests: XCTestCase {
 
         // The Mac's clock is set back an hour before the undo timer fires.
         current = current.addingTimeInterval(-3600)
-        try await Task.sleep(for: .seconds(0.7))
+        try await waitForClock(current, on: store)
         XCTAssertEqual(store.openItems.map(\.title), ["checked, then clock back"])
 
         // The undo time starts again at the new clock, so one undo time later it is archived.
         current = current.addingTimeInterval(0.6)
-        try await Task.sleep(for: .seconds(0.8))
+        try await waitForClock(current, on: store)
         XCTAssertTrue(store.openItems.isEmpty)
         XCTAssertEqual(store.history.map(\.title), ["checked, then clock back"])
     }
@@ -161,21 +164,6 @@ final class StorePersistenceTests: XCTestCase {
 
         XCTAssertEqual(store.openItems.map(\.title), ["checked after clock back"])
         XCTAssertTrue(store.history.isEmpty)
-    }
-
-    @MainActor
-    private func waitForClock(
-        _ target: Date,
-        on store: Store,
-        timeout: Duration = .seconds(3),
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) async throws {
-        let deadline = ContinuousClock.now + timeout
-        while store.clock != target, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        XCTAssertEqual(store.clock, target, file: file, line: line)
     }
 
     @MainActor
@@ -307,5 +295,23 @@ final class StorePersistenceTests: XCTestCase {
         let store = Store(fileURL: fileURL)
         XCTAssertEqual(store.items.map(\.title), ["Line one Line two", "Keep"])
         XCTAssertEqual(store.remainingCount, 2)
+    }
+}
+
+@MainActor
+extension XCTestCase {
+    /// Waits until the undo timer has moved the store on to this time.
+    func waitForClock(
+        _ target: Date,
+        on store: Store,
+        timeout: Duration = .seconds(3),
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        let deadline = ContinuousClock.now + timeout
+        while store.clock != target, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(store.clock, target, file: file, line: line)
     }
 }
