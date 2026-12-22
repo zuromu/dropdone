@@ -296,4 +296,16 @@ final class StorePersistenceTests: XCTestCase {
         XCTAssertEqual(store.openItems.map(\.title), ["old done"])
         XCTAssertTrue(store.history.isEmpty)
     }
+
+    func testPastedLinesAndBlankNamesInOldFileAreCleanedOnLoad() throws {
+        let old = [Item(title: "Line one\n  Line two\n"), Item(title: "   "), Item(title: "Keep")]
+        try FileManager.default.createDirectory(
+            at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try JSONEncoder().encode(old).write(to: fileURL)
+
+        let store = Store(fileURL: fileURL)
+        XCTAssertEqual(store.items.map(\.title), ["Line one Line two", "Keep"])
+        XCTAssertEqual(store.remainingCount, 2)
+    }
 }
