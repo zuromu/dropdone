@@ -222,10 +222,12 @@ final class ContentViewUITests: XCTestCase {
         return nil
     }
 
-    private func click(_ view: NSView, at pointInView: NSPoint, count: Int = 1) {
+    /// Returns how many seconds it took to send the clicks.
+    @discardableResult
+    private func click(_ view: NSView, at pointInView: NSPoint, count: Int = 1) -> TimeInterval {
         guard let testWindow = view.window else {
             XCTFail("Missing window for view")
-            return
+            return 0
         }
         let windowPoint = view.convert(pointInView, to: nil)
         let now = ProcessInfo.processInfo.systemUptime
@@ -259,11 +261,19 @@ final class ContentViewUITests: XCTestCase {
                 testWindow.sendEvent(mouseUp)
             }
         }
+        let duration = ProcessInfo.processInfo.systemUptime - now
         pumpRunLoop()
+        return duration
     }
 
-    private func doubleClick(_ view: NSView, at pointInView: NSPoint) {
-        click(view, at: pointInView, count: 2)
+    /// SwiftUI times the gap between the clicks itself, so on a busy Mac a slow pair counts as two single clicks.
+    /// Only a slow pair is sent again, so a double click that really does nothing still fails the test.
+    private func doubleClick(_ row: NSView, at pointInRow: NSPoint) {
+        for _ in 1 ... 10 {
+            let duration = click(row, at: pointInRow, count: 2)
+            let opened = waitUntil(timeout: 1) { self.editableTextField(in: row) != nil }
+            if opened || duration < 0.1 { return }
+        }
     }
 
     private func edit(_ textField: NSTextField, to newText: String) {
@@ -276,6 +286,73 @@ final class ContentViewUITests: XCTestCase {
         if let action = textField.action {
             NSApp.sendAction(action, to: textField.target, from: textField)
         }
+        pumpRunLoop()
+    }
+}
+
+/// Kept in an extension so the class body stays under the lint length limit.
+extension ContentViewUITests {
+    func testEscapeSavesRenameInProgress() throws {
+        let store = Store(fileURL: fileURL)
+        store.add(title: "Buy milk")
+
+        let host = hostView(for: store)
+        let rowView = try XCTUnwrap(waitForRowView(at: 0, in: host))
+        doubleClick(rowView, at: NSPoint(x: rowView.bounds.midX, y: rowView.bounds.midY))
+
+        let textField = try XCTUnwrap(waitForTextField(in: host))
+        edit(textField, to: "Buy oat milk")
+        pressEscape(in: textField)
+
+        XCTAssertTrue(waitUntil { store.items.map(\.title) == ["Buy oat milk"] })
+        XCTAssertTrue(waitUntil { self.editableTextField(in: host) == nil })
+        XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Buy oat milk"])
+    }
+
+    func testClearAsksForSecondClickBeforeDeletingHistory() throws {
+        let store = Store(fileURL: fileURL, archiveDelay: 0)
+        store.toggle(store.add(title: "Buy milk"))
+        store.toggle(store.add(title: "Call mom"))
+        store.add(title: "Still to do")
+        XCTAssertEqual(store.history.count, 2)
+
+        let host = hostView(for: store)
+        let moreMenu = try XCTUnwrap(firstSubview(of: NSPopUpButton.self, in: host))
+        let menuFrame = moreMenu.convert(moreMenu.bounds, to: host)
+        click(host, at: NSPoint(x: menuFrame.minX - 36, y: menuFrame.midY))
+        XCTAssertTrue(waitUntil { self.firstSubview(of: NSTableView.self, in: host)?.numberOfRows == 2 })
+
+        let clearPoint = NSPoint(x: 24, y: menuFrame.midY)
+        click(host, at: clearPoint)
+        pumpRunLoop(for: 0.3)
+        XCTAssertEqual(store.history.count, 2)
+        XCTAssertEqual(Store(fileURL: fileURL).items.count, 3)
+
+        click(host, at: clearPoint)
+        XCTAssertTrue(waitUntil { store.history.isEmpty })
+        XCTAssertEqual(store.items.map(\.title), ["Still to do"])
+        XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Still to do"])
+    }
+
+    private func pressEscape(in textField: NSTextField) {
+        guard let testWindow = textField.window,
+              let escape = NSEvent.keyEvent(
+                  with: .keyDown,
+                  location: .zero,
+                  modifierFlags: [],
+                  timestamp: ProcessInfo.processInfo.systemUptime,
+                  windowNumber: testWindow.windowNumber,
+                  context: nil,
+                  characters: "\u{1b}",
+                  charactersIgnoringModifiers: "\u{1b}",
+                  isARepeat: false,
+                  keyCode: 53
+              )
+        else {
+            XCTFail("Could not send Escape")
+            return
+        }
+        testWindow.sendEvent(escape)
         pumpRunLoop()
     }
 }
