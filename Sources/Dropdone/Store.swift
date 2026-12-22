@@ -201,12 +201,13 @@ final class Store {
 
     private func load() {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
-        guard let data = try? Data(contentsOf: fileURL),
-              let saved = try? JSONDecoder().decode([Item].self, from: data)
-        else {
+        let data = try? Data(contentsOf: fileURL)
+        guard let data, let saved = try? JSONDecoder().decode([Item].self, from: data) else {
             // Keep the unreadable file, so the next save does not overwrite the old list.
             let backup = fileURL.appendingPathExtension("bak")
             try? FileManager.default.removeItem(at: backup)
+            // Copy the contents when possible, because moving a link would leave the real file behind.
+            if let data, (try? data.write(to: backup, options: .atomic)) != nil { return }
             try? FileManager.default.moveItem(at: fileURL, to: backup)
             return
         }
