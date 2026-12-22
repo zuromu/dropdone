@@ -279,3 +279,45 @@ final class ContentViewUITests: XCTestCase {
         pumpRunLoop()
     }
 }
+
+/// Kept in an extension so the class body stays under the lint length limit.
+extension ContentViewUITests {
+    func testEscapeSavesRenameInProgress() throws {
+        let store = Store(fileURL: fileURL)
+        store.add(title: "Buy milk")
+
+        let host = hostView(for: store)
+        let rowView = try XCTUnwrap(waitForRowView(at: 0, in: host))
+        doubleClick(rowView, at: NSPoint(x: rowView.bounds.midX, y: rowView.bounds.midY))
+
+        let textField = try XCTUnwrap(waitForTextField(in: host))
+        edit(textField, to: "Buy oat milk")
+        pressEscape(in: textField)
+
+        XCTAssertTrue(waitUntil { store.items.map(\.title) == ["Buy oat milk"] })
+        XCTAssertTrue(waitUntil { self.editableTextField(in: host) == nil })
+        XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Buy oat milk"])
+    }
+
+    private func pressEscape(in textField: NSTextField) {
+        guard let testWindow = textField.window,
+              let escape = NSEvent.keyEvent(
+                  with: .keyDown,
+                  location: .zero,
+                  modifierFlags: [],
+                  timestamp: ProcessInfo.processInfo.systemUptime,
+                  windowNumber: testWindow.windowNumber,
+                  context: nil,
+                  characters: "\u{1b}",
+                  charactersIgnoringModifiers: "\u{1b}",
+                  isARepeat: false,
+                  keyCode: 53
+              )
+        else {
+            XCTFail("Could not send Escape")
+            return
+        }
+        testWindow.sendEvent(escape)
+        pumpRunLoop()
+    }
+}
