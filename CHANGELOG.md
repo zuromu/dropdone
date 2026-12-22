@@ -27,6 +27,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - A rename in progress is also saved when you check off that row or quit the app
 - An item checked off before the Mac's clock was set back still moves to History after its undo time
 - Items saved by an older version with pasted lines are joined into one line when the list loads, and blank names are removed
+- If items.json is a link to a file in another folder, saving updates that file instead of replacing the link
 
 ## [0.3.0]
 

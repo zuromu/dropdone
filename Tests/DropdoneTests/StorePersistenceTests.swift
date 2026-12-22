@@ -298,6 +298,29 @@ final class StorePersistenceTests: XCTestCase {
     }
 }
 
+/// Kept in an extension so the class body stays under the lint length limit.
+extension StorePersistenceTests {
+    func testSavingKeepsLinkedItemsFile() throws {
+        // items.json is a link to a file in another folder, like a synced one.
+        let folder = fileURL.deletingLastPathComponent()
+        let realFile = folder.appendingPathComponent("synced").appendingPathComponent("list.json")
+        try FileManager.default.createDirectory(
+            at: realFile.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try JSONEncoder().encode([Item(title: "old")]).write(to: realFile)
+        try FileManager.default.createSymbolicLink(at: fileURL, withDestinationURL: realFile)
+
+        let store = Store(fileURL: fileURL)
+        store.add(title: "new")
+
+        let attributes = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+        XCTAssertEqual(attributes[.type] as? FileAttributeType, .typeSymbolicLink)
+        let onDisk = try JSONDecoder().decode([Item].self, from: Data(contentsOf: realFile))
+        XCTAssertEqual(onDisk.map(\.title), ["old", "new"])
+        XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["old", "new"])
+    }
+}
+
 @MainActor
 extension XCTestCase {
     /// Waits until the undo timer has moved the store on to this time.

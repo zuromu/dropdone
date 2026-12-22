@@ -227,7 +227,8 @@ final class Store {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             // A new item has no name until it is typed, so it stays out of the file.
             let data = try JSONEncoder().encode(items.filter { !$0.title.isEmpty })
-            try data.write(to: fileURL, options: .atomic)
+            // An atomic write replaces a link with a plain file, so write to the file it points to.
+            try data.write(to: fileURL.resolvingSymlinksInPath(), options: .atomic)
         } catch {
             print("Could not save items: \(error)")
         }
