@@ -303,11 +303,13 @@ final class StoreTests: XCTestCase {
 extension StoreTests {
     func testToggledItemLeavesOpenItemsAfterUndoTime() async throws {
         let store = Store(fileURL: fileURL, archiveDelay: 0.1)
-        let id = store.add(title: "finish soon")
-        store.toggle(id)
+        store.toggle(store.add(title: "finish soon"))
         XCTAssertEqual(store.openItems.map(\.title), ["finish soon"])
 
-        try await Task.sleep(for: .seconds(0.6))
+        // This one runs on the real clock, so wait for the timer however late a busy Mac fires it.
+        for _ in 0 ..< 150 where !store.openItems.isEmpty {
+            try await Task.sleep(for: .milliseconds(20))
+        }
         XCTAssertTrue(store.openItems.isEmpty)
         XCTAssertEqual(store.history.map(\.title), ["finish soon"])
     }
@@ -380,16 +382,18 @@ extension StoreTests {
 
     func testItemCheckedBeforeClockWentBackStillArchives() async throws {
         // The Mac's clock was set back an hour after this item was checked.
-        let saved = [Item(title: "checked later", isDone: true, completedAt: Date().addingTimeInterval(3600))]
+        var current = Date()
+        let saved = [Item(title: "checked later", isDone: true, completedAt: current.addingTimeInterval(3600))]
         try FileManager.default.createDirectory(
             at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true
         )
         try JSONEncoder().encode(saved).write(to: fileURL)
 
-        let store = Store(fileURL: fileURL, archiveDelay: 0.1)
+        let store = Store(fileURL: fileURL, archiveDelay: 0.1, now: { current })
         XCTAssertEqual(store.openItems.map(\.title), ["checked later"])
 
-        try await Task.sleep(for: .seconds(0.6))
+        current = current.addingTimeInterval(0.2)
+        try await waitForClock(current, on: store)
         XCTAssertTrue(store.openItems.isEmpty)
         XCTAssertEqual(store.history.map(\.title), ["checked later"])
     }
