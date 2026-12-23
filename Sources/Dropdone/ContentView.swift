@@ -94,6 +94,8 @@ struct ContentView: View {
                         editingID = store.add()
                     } label: {
                         Label("Add", systemImage: "plus")
+                            // Without this, a click between the plus and the word does nothing.
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .keyboardShortcut("n")

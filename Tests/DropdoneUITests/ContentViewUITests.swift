@@ -334,6 +334,23 @@ extension ContentViewUITests {
         XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Still to do"])
     }
 
+    func testAddSavesRenameInProgressAndOpensNewItem() throws {
+        let store = Store(fileURL: fileURL)
+        store.add(title: "Buy milk")
+
+        let host = hostView(for: store)
+        let rowView = try XCTUnwrap(waitForRowView(at: 0, in: host))
+        doubleClick(rowView, at: NSPoint(x: rowView.bounds.midX, y: rowView.bounds.midY))
+        try edit(XCTUnwrap(waitForTextField(in: host)), to: "Buy oat milk")
+
+        let moreMenu = try XCTUnwrap(firstSubview(of: NSPopUpButton.self, in: host))
+        // This is the gap between the plus and the word, which has to work too.
+        click(host, at: NSPoint(x: 24, y: moreMenu.convert(moreMenu.bounds, to: host).midY))
+        XCTAssertTrue(waitUntil { store.items.map(\.title) == ["Buy oat milk", ""] })
+        XCTAssertTrue(waitUntil { self.editableTextField(in: host)?.stringValue == "" })
+        XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Buy oat milk"])
+    }
+
     private func pressEscape(in textField: NSTextField) {
         guard let testWindow = textField.window,
               let escape = NSEvent.keyEvent(
