@@ -13,6 +13,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Fixed
 - Open at login now opens Login Items in System Settings when the system needs you to approve it
 - Clear in History also removes an item you checked a moment ago
+- Clicking between the plus and the word Add now adds an item
 - Command-comma no longer opens an empty Settings window
 - A checked item still moves to History if the Mac clock is set back while the app is running
 - Checking an item after the Mac clock is set back still gives the undo time, and finished items stay in History
