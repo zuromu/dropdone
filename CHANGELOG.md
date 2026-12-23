@@ -18,6 +18,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Command-comma no longer opens an empty Settings window
 - A checked item still moves to History if the Mac clock is set back while the app is running
 - Checking an item after the Mac clock is set back still gives the undo time, and finished items stay in History
+- Double clicking the arrow in History puts back only that item, not the next one too
 - An items file that cannot be read is kept as items.json.bak instead of being overwritten
 - If items.json is a link to a file that does not exist yet, saving creates that file instead of replacing the link
 - Open at login no longer switches itself off while waiting for approval, and shows its real state when the panel opens
