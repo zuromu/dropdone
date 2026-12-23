@@ -35,6 +35,8 @@ struct ItemRow: View {
                     .onSubmit(finishEditing)
                     .onExitCommand(perform: finishEditing)
                     .onAppear {
+                        // Closing the panel can show the field once more after saving, still with the old name.
+                        guard isEditing else { return }
                         draft = item.title
                         isEditingDraft = true
                         isFocused = true

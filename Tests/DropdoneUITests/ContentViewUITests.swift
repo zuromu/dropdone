@@ -351,6 +351,31 @@ extension ContentViewUITests {
         XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Buy oat milk"])
     }
 
+    func testClosingPanelSavesNewItemInProgress() throws {
+        let store = Store(fileURL: fileURL)
+        let anchor = hostView(for: store)
+        let popover = NSPopover()
+        popover.behavior = .applicationDefined
+        popover.animates = false
+        let controller = NSHostingController(rootView: ContentView(store: store))
+        popover.contentViewController = controller
+        popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
+        controller.view.window?.alphaValue = 0
+        pumpRunLoop()
+
+        let moreMenu = try XCTUnwrap(firstSubview(of: NSPopUpButton.self, in: controller.view))
+        let menuFrame = moreMenu.convert(moreMenu.bounds, to: controller.view)
+        click(controller.view, at: NSPoint(x: 24, y: menuFrame.midY))
+        try edit(XCTUnwrap(waitForTextField(in: controller.view)), to: "Buy milk")
+        XCTAssertEqual(editableTextField(in: controller.view)?.stringValue, "Buy milk")
+        popover.performClose(nil)
+        pumpRunLoop(for: 0.5)
+
+        XCTAssertTrue(waitUntil { self.editableTextField(in: controller.view) == nil })
+        XCTAssertEqual(store.items.map(\.title), ["Buy milk"])
+        XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Buy milk"])
+    }
+
     private func pressEscape(in textField: NSTextField) {
         guard let testWindow = textField.window,
               let escape = NSEvent.keyEvent(
