@@ -228,6 +228,9 @@ final class Store {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             // A new item has no name until it is typed, so it stays out of the file.
             let data = try JSONEncoder().encode(items.filter { !$0.title.isEmpty })
+            // With no file yet, a plain write follows a link and creates the file it points to.
+            // It fails if the link leads nowhere, and then the write below replaces the link.
+            if !FileManager.default.fileExists(atPath: fileURL.path), (try? data.write(to: fileURL)) != nil { return }
             // An atomic write replaces a link with a plain file, so write to the file it points to.
             try data.write(to: fileURL.resolvingSymlinksInPath(), options: .atomic)
         } catch {
