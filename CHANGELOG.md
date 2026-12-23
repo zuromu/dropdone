@@ -17,6 +17,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - A checked item still moves to History if the Mac clock is set back while the app is running
 - Checking an item after the Mac clock is set back still gives the undo time, and finished items stay in History
 - An items file that cannot be read is kept as items.json.bak instead of being overwritten
+- If items.json is a link to a file that does not exist yet, saving creates that file instead of replacing the link
 - Open at login no longer switches itself off while waiting for approval, and shows its real state when the panel opens
 - A rename in progress is saved when you switch rows, add an item, or open History
 - Pasting several lines into an item keeps it on one line, so History no longer hides all but the first
@@ -28,6 +29,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - An item checked off before the Mac's clock was set back still moves to History after its undo time
 - Items saved by an older version with pasted lines are joined into one line when the list loads, and blank names are removed
 - If items.json is a link to a file in another folder, saving updates that file instead of replacing the link
+- If items.json is a link to a damaged file, its contents are kept as items.json.bak and the link stays in place
 
 ## [0.3.0]
 

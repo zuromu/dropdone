@@ -319,6 +319,29 @@ extension StorePersistenceTests {
         XCTAssertEqual(onDisk.map(\.title), ["old", "new"])
         XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["old", "new"])
     }
+
+    func testUnreadableLinkedFileIsBackedUpAndStaysLinked() throws {
+        let folder = fileURL.deletingLastPathComponent()
+        let realFile = folder.appendingPathComponent("synced").appendingPathComponent("list.json")
+        try FileManager.default.createDirectory(
+            at: realFile.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try Data("half synced".utf8).write(to: realFile)
+        try FileManager.default.createSymbolicLink(at: fileURL, withDestinationURL: realFile)
+
+        let store = Store(fileURL: fileURL)
+        store.add(title: "Fresh")
+
+        let attributes = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+        XCTAssertEqual(attributes[.type] as? FileAttributeType, .typeSymbolicLink)
+        let onDisk = try? JSONDecoder().decode([Item].self, from: Data(contentsOf: realFile))
+        XCTAssertEqual(onDisk?.map(\.title), ["Fresh"])
+
+        let backup = fileURL.appendingPathExtension("bak")
+        let backupAttributes = try FileManager.default.attributesOfItem(atPath: backup.path)
+        XCTAssertEqual(backupAttributes[.type] as? FileAttributeType, .typeRegular)
+        XCTAssertEqual(try String(contentsOf: backup, encoding: .utf8), "half synced")
+    }
 }
 
 @MainActor

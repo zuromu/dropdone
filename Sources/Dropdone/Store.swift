@@ -201,12 +201,13 @@ final class Store {
 
     private func load() {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
-        guard let data = try? Data(contentsOf: fileURL),
-              let saved = try? JSONDecoder().decode([Item].self, from: data)
-        else {
+        let data = try? Data(contentsOf: fileURL)
+        guard let data, let saved = try? JSONDecoder().decode([Item].self, from: data) else {
             // Keep the unreadable file, so the next save does not overwrite the old list.
             let backup = fileURL.appendingPathExtension("bak")
             try? FileManager.default.removeItem(at: backup)
+            // Copy the contents when possible, because moving a link would leave the real file behind.
+            if let data, (try? data.write(to: backup, options: .atomic)) != nil { return }
             try? FileManager.default.moveItem(at: fileURL, to: backup)
             return
         }
@@ -227,6 +228,9 @@ final class Store {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             // A new item has no name until it is typed, so it stays out of the file.
             let data = try JSONEncoder().encode(items.filter { !$0.title.isEmpty })
+            // With no file yet, a plain write follows a link and creates the file it points to.
+            // It fails if the link leads nowhere, and then the write below replaces the link.
+            if !FileManager.default.fileExists(atPath: fileURL.path), (try? data.write(to: fileURL)) != nil { return }
             // An atomic write replaces a link with a plain file, so write to the file it points to.
             try data.write(to: fileURL.resolvingSymlinksInPath(), options: .atomic)
         } catch {
