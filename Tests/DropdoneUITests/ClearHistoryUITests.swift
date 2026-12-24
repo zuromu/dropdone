@@ -38,34 +38,52 @@ extension ContentViewUITests {
         XCTAssertEqual(store.history.count, 1)
 
         // Holding the button down for a while makes macOS report the release with a click count of 0.
-        for (type, clickCount) in [(NSEvent.EventType.leftMouseDown, 1), (.leftMouseUp, 0)] {
-            try send(XCTUnwrap(NSEvent.mouseEvent(
-                with: type,
-                location: host.convert(clearPoint, to: nil),
-                modifierFlags: [],
-                timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: XCTUnwrap(host.window).windowNumber,
-                context: nil,
-                eventNumber: 0,
-                clickCount: clickCount,
-                pressure: 0
-            )))
-        }
+        try sendClick(at: host.convert(clearPoint, to: nil), in: XCTUnwrap(host.window), clickCount: 1, upCount: 0)
         XCTAssertTrue(waitUntil { store.history.isEmpty })
     }
 
     /// Goes through the app's event queue like a real click, so the views can read it as the current event.
-    func send(_ event: NSEvent) {
-        NSApp.postEvent(event, atStart: true)
-        guard let queued = NSApp.nextEvent(
-            matching: NSEvent.EventTypeMask(rawValue: 1 << event.type.rawValue),
-            until: nil,
-            inMode: .default,
-            dequeue: true
-        ) else {
+    /// The release is queued before the press is handled, because a list can wait for it while handling the press.
+    func sendClick(
+        at point: NSPoint,
+        in window: NSWindow,
+        clickCount: Int,
+        upCount: Int? = nil,
+        timestamp: TimeInterval = ProcessInfo.processInfo.systemUptime
+    ) {
+        func event(_ type: NSEvent.EventType, count: Int, after delay: TimeInterval) -> NSEvent? {
+            NSEvent.mouseEvent(
+                with: type,
+                location: point,
+                modifierFlags: [],
+                timestamp: timestamp + delay,
+                windowNumber: window.windowNumber,
+                context: nil,
+                eventNumber: 0,
+                clickCount: count,
+                pressure: type == .leftMouseDown ? 1 : 0
+            )
+        }
+        guard let mouseDown = event(.leftMouseDown, count: clickCount, after: 0),
+              let mouseUp = event(.leftMouseUp, count: upCount ?? clickCount, after: 0.01)
+        else {
+            XCTFail("Could not make the click")
+            return
+        }
+        NSApp.postEvent(mouseUp, atStart: true)
+        NSApp.postEvent(mouseDown, atStart: true)
+        guard let press = nextQueuedEvent(.leftMouseDown) else {
             XCTFail("Could not send the click")
             return
         }
-        NSApp.sendEvent(queued)
+        NSApp.sendEvent(press)
+        // Nothing is left here when a list has already taken the release.
+        if let release = nextQueuedEvent(.leftMouseUp) {
+            NSApp.sendEvent(release)
+        }
+    }
+
+    private func nextQueuedEvent(_ mask: NSEvent.EventTypeMask) -> NSEvent? {
+        NSApp.nextEvent(matching: mask, until: .distantPast, inMode: .default, dequeue: true)
     }
 }

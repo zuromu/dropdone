@@ -234,32 +234,7 @@ final class ContentViewUITests: XCTestCase {
 
         for clickCount in 1 ... count {
             let timestamp = now + TimeInterval(clickCount - 1) * 0.05
-            if let mouseDown = NSEvent.mouseEvent(
-                with: .leftMouseDown,
-                location: windowPoint,
-                modifierFlags: [],
-                timestamp: timestamp,
-                windowNumber: testWindow.windowNumber,
-                context: nil,
-                eventNumber: clickCount * 2 - 1,
-                clickCount: clickCount,
-                pressure: 1
-            ) {
-                send(mouseDown)
-            }
-            if let mouseUp = NSEvent.mouseEvent(
-                with: .leftMouseUp,
-                location: windowPoint,
-                modifierFlags: [],
-                timestamp: timestamp + 0.01,
-                windowNumber: testWindow.windowNumber,
-                context: nil,
-                eventNumber: clickCount * 2,
-                clickCount: clickCount,
-                pressure: 0
-            ) {
-                send(mouseUp)
-            }
+            sendClick(at: windowPoint, in: testWindow, clickCount: clickCount, timestamp: timestamp)
         }
         let duration = ProcessInfo.processInfo.systemUptime - now
         pumpRunLoop()
@@ -360,12 +335,15 @@ extension ContentViewUITests {
         let controller = NSHostingController(rootView: ContentView(store: store))
         popover.contentViewController = controller
         popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
+        addTeardownBlock { @MainActor in popover.close() }
         controller.view.window?.alphaValue = 0
-        pumpRunLoop()
 
-        let moreMenu = try XCTUnwrap(firstSubview(of: NSPopUpButton.self, in: controller.view))
-        let menuFrame = moreMenu.convert(moreMenu.bounds, to: controller.view)
+        let menuFrame = try XCTUnwrap(settledMenuFrame(in: controller.view))
         click(controller.view, at: NSPoint(x: 24, y: menuFrame.midY))
+        XCTAssertEqual(
+            store.items.count, 1,
+            "Add missed: menu \(menuFrame), view \(controller.view.frame), shown \(popover.isShown)"
+        )
         try edit(XCTUnwrap(waitForTextField(in: controller.view)), to: "Buy milk")
         XCTAssertEqual(editableTextField(in: controller.view)?.stringValue, "Buy milk")
         popover.performClose(nil)
@@ -374,6 +352,19 @@ extension ContentViewUITests {
         XCTAssertTrue(waitUntil { self.editableTextField(in: controller.view) == nil })
         XCTAssertEqual(store.items.map(\.title), ["Buy milk"])
         XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Buy milk"])
+    }
+
+    /// The panel can still be laying itself out just after it opens, so wait until the menu stops moving.
+    private func settledMenuFrame(in root: NSView) -> NSRect? {
+        var last: NSRect?
+        let settled = waitUntil {
+            root.window?.layoutIfNeeded()
+            let menu = self.firstSubview(of: NSPopUpButton.self, in: root)
+            let frame = menu.map { $0.convert($0.bounds, to: root) }
+            defer { last = frame }
+            return frame != nil && frame?.isEmpty == false && frame == last
+        }
+        return settled ? last : nil
     }
 
     private func pressEscape(in textField: NSTextField) {

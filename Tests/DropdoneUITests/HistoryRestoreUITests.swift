@@ -19,6 +19,8 @@ extension ContentViewUITests {
 
         try sendQueuedClick(to: host, at: restorePoint, clickCount: 1)
         XCTAssertTrue(waitUntil { store.history.map(\.title) == ["Call mom"] && table.numberOfRows == 1 })
+        // Let the row finish sliding up, so the next click lands on its arrow.
+        pumpRunLoop(for: 0.5)
 
         // The next item has moved up under the pointer, and the second half of the double click lands on it.
         try sendQueuedClick(to: host, at: restorePoint, clickCount: 2)
@@ -33,20 +35,7 @@ extension ContentViewUITests {
 
     /// Sends one half of a double click on its own, which click(_:at:count:) cannot do.
     private func sendQueuedClick(to view: NSView, at point: NSPoint, clickCount: Int) throws {
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            let event = try XCTUnwrap(NSEvent.mouseEvent(
-                with: type,
-                location: view.convert(point, to: nil),
-                modifierFlags: [],
-                timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: XCTUnwrap(view.window).windowNumber,
-                context: nil,
-                eventNumber: 0,
-                clickCount: clickCount,
-                pressure: type == .leftMouseDown ? 1 : 0
-            ))
-            send(event)
-        }
+        try sendClick(at: view.convert(point, to: nil), in: XCTUnwrap(view.window), clickCount: clickCount)
         pumpRunLoop()
     }
 }
