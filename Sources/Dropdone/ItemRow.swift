@@ -59,6 +59,15 @@ struct ItemRow: View {
                     .onTapGesture(count: 2) {
                         editingID = item.id
                     }
+                    // A double click is hard to find with VoiceOver, so its Actions menu offers the rename too.
+                    // A checked row leaves the list soon, which would cut a rename off halfway.
+                    .accessibilityActions {
+                        if !item.isDone {
+                            Button("Rename") {
+                                editingID = item.id
+                            }
+                        }
+                    }
             }
         }
         .padding(.horizontal, 12)

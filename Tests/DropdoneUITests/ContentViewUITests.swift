@@ -4,7 +4,7 @@ import XCTest
 
 @MainActor
 final class ContentViewUITests: XCTestCase {
-    private var fileURL: URL!
+    var fileURL: URL!
     private var window: NSWindow?
 
     override func setUp() {
@@ -138,7 +138,7 @@ final class ContentViewUITests: XCTestCase {
 
     // MARK: - Hosting and interaction helpers
 
-    private func hostView(for store: Store) -> NSHostingView<ContentView> {
+    func hostView(for store: Store) -> NSHostingView<ContentView> {
         let hostingView = NSHostingView(rootView: ContentView(store: store))
         hostingView.frame = NSRect(x: 0, y: 0, width: 320, height: 320)
 
@@ -163,7 +163,7 @@ final class ContentViewUITests: XCTestCase {
         RunLoop.main.run(until: Date().addingTimeInterval(duration))
     }
 
-    private func waitUntil(timeout: TimeInterval = 5, condition: () -> Bool) -> Bool {
+    func waitUntil(timeout: TimeInterval = 5, condition: () -> Bool) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if condition() {
@@ -206,7 +206,7 @@ final class ContentViewUITests: XCTestCase {
         firstSubview(of: NSTextField.self, in: root) { $0.isEditable }
     }
 
-    private func firstSubview<T: NSView>(
+    func firstSubview<T: NSView>(
         of type: T.Type,
         in view: NSView,
         where predicate: (T) -> Bool = { _ in true }
