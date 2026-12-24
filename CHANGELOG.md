@@ -35,6 +35,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - If items.json is a link to a file in another folder, saving updates that file instead of replacing the link
 - If items.json is a link to a damaged file, its contents are kept as items.json.bak and the link stays in place
 - The release build now includes Intel Macs that run macOS 26, not only Macs with Apple silicon
+- VoiceOver can rename an item from its Actions menu, which only a double click could do before
 
 ## [0.3.0]
 
