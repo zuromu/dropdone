@@ -23,8 +23,10 @@ jobs:
           xcodebuild build \
             -scheme Dropdone \
             -configuration Release \
-            -destination 'platform=macOS' \
+            -destination 'generic/platform=macOS' \
             -derivedDataPath build
+          # A plain macOS destination only builds for the chip of the runner, which leaves out Intel Macs.
+          lipo build/Build/Products/Release/Dropdone.app/Contents/MacOS/Dropdone -verify_arch x86_64
       - name: Zip the app
         run: |
           ditto -c -k --keepParent build/Build/Products/Release/Dropdone.app "Dropdone-${GITHUB_REF_NAME}.zip"
