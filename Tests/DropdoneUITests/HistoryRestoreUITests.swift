@@ -31,7 +31,7 @@ extension ContentViewUITests {
         XCTAssertEqual(Store(fileURL: fileURL).openItems.map(\.title), ["Call mom", "Buy milk"])
     }
 
-    /// Goes through the app's event queue like a real click, so the views can read it as the current event.
+    /// Sends one half of a double click on its own, which click(_:at:count:) cannot do.
     private func sendQueuedClick(to view: NSView, at point: NSPoint, clickCount: Int) throws {
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             let event = try XCTUnwrap(NSEvent.mouseEvent(
@@ -45,14 +45,7 @@ extension ContentViewUITests {
                 clickCount: clickCount,
                 pressure: type == .leftMouseDown ? 1 : 0
             ))
-            NSApp.postEvent(event, atStart: true)
-            let queued = NSApp.nextEvent(
-                matching: NSEvent.EventTypeMask(rawValue: 1 << type.rawValue),
-                until: nil,
-                inMode: .default,
-                dequeue: true
-            )
-            try NSApp.sendEvent(XCTUnwrap(queued))
+            send(event)
         }
         pumpRunLoop()
     }
