@@ -55,6 +55,8 @@ struct ContentView: View {
                         }
                     }
                     .listStyle(.plain)
+                    // Rows not drawn yet count as this tall. A smaller guess stops the scroll short of a new item.
+                    .environment(\.defaultMinListRowHeight, rowHeight)
                     .scrollContentBackground(.hidden)
                     .contentMargins(.horizontal, 12, for: .scrollContent)
                     .padding(.top, topPadding)
