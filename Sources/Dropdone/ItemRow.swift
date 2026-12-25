@@ -47,6 +47,10 @@ struct ItemRow: View {
                     ) { _ in
                         finishEditing()
                     }
+                    // macOS 26 can close the panel without calling onDisappear, which would lose a new item.
+                    .onReceive(NotificationCenter.default.publisher(for: NSPopover.willCloseNotification)) { _ in
+                        finishEditing()
+                    }
                     .onChange(of: isFocused) { _, focused in
                         if !focused {
                             finishEditing()
