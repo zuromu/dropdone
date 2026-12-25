@@ -139,7 +139,8 @@ struct ContentView: View {
         .onAppear {
             opensAtLogin = LoginItem.isEnabled
         }
-        .onDisappear {
+        // The popover keeps this view when it closes, so onDisappear cannot be relied on here.
+        .onReceive(NotificationCenter.default.publisher(for: NSPopover.willCloseNotification)) { _ in
             confirmClear = false
         }
         .onChange(of: store.history) {
