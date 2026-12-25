@@ -4,7 +4,7 @@ import XCTest
 
 @MainActor
 final class ContentViewUITests: XCTestCase {
-    private var fileURL: URL!
+    var fileURL: URL!
     private var window: NSWindow?
 
     override func setUp() {
@@ -138,7 +138,7 @@ final class ContentViewUITests: XCTestCase {
 
     // MARK: - Hosting and interaction helpers
 
-    private func hostView(for store: Store) -> NSHostingView<ContentView> {
+    func hostView(for store: Store) -> NSHostingView<ContentView> {
         let hostingView = NSHostingView(rootView: ContentView(store: store))
         hostingView.frame = NSRect(x: 0, y: 0, width: 320, height: 320)
 
@@ -159,11 +159,11 @@ final class ContentViewUITests: XCTestCase {
         return hostingView
     }
 
-    private func pumpRunLoop(for duration: TimeInterval = 0.05) {
+    func pumpRunLoop(for duration: TimeInterval = 0.05) {
         RunLoop.main.run(until: Date().addingTimeInterval(duration))
     }
 
-    private func waitUntil(timeout: TimeInterval = 5, condition: () -> Bool) -> Bool {
+    func waitUntil(timeout: TimeInterval = 5, condition: () -> Bool) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if condition() {
@@ -206,7 +206,7 @@ final class ContentViewUITests: XCTestCase {
         firstSubview(of: NSTextField.self, in: root) { $0.isEditable }
     }
 
-    private func firstSubview<T: NSView>(
+    func firstSubview<T: NSView>(
         of type: T.Type,
         in view: NSView,
         where predicate: (T) -> Bool = { _ in true }
@@ -224,7 +224,7 @@ final class ContentViewUITests: XCTestCase {
 
     /// Returns how many seconds it took to send the clicks.
     @discardableResult
-    private func click(_ view: NSView, at pointInView: NSPoint, count: Int = 1) -> TimeInterval {
+    func click(_ view: NSView, at pointInView: NSPoint, count: Int = 1) -> TimeInterval {
         guard let testWindow = view.window else {
             XCTFail("Missing window for view")
             return 0
