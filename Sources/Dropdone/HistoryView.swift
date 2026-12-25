@@ -9,6 +9,8 @@ struct HistoryView: View {
             ForEach(store.history) { item in
                 HStack(spacing: 10) {
                     Button {
+                        // The next item moves up under the pointer, so a double click must not put it back too.
+                        if let event = NSApp.currentEvent, event.type == .leftMouseUp, event.clickCount > 1 { return }
                         store.toggle(item.id)
                     } label: {
                         Image(systemName: "arrow.uturn.backward.circle")

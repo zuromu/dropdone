@@ -35,6 +35,8 @@ struct ItemRow: View {
                     .onSubmit(finishEditing)
                     .onExitCommand(perform: finishEditing)
                     .onAppear {
+                        // Closing the panel can show the field once more after saving, still with the old name.
+                        guard isEditing else { return }
                         draft = item.title
                         isEditingDraft = true
                         isFocused = true
@@ -43,6 +45,10 @@ struct ItemRow: View {
                     .onReceive(
                         NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
                     ) { _ in
+                        finishEditing()
+                    }
+                    // macOS 26 can close the panel without calling onDisappear, which would lose a new item.
+                    .onReceive(NotificationCenter.default.publisher(for: NSPopover.willCloseNotification)) { _ in
                         finishEditing()
                     }
                     .onChange(of: isFocused) { _, focused in
@@ -58,6 +64,15 @@ struct ItemRow: View {
                     .contentShape(Rectangle())
                     .onTapGesture(count: 2) {
                         editingID = item.id
+                    }
+                    // A double click is hard to find with VoiceOver, so its Actions menu offers the rename too.
+                    // A checked row leaves the list soon, which would cut a rename off halfway.
+                    .accessibilityActions {
+                        if !item.isDone {
+                            Button("Rename") {
+                                editingID = item.id
+                            }
+                        }
                     }
             }
         }

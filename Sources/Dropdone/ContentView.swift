@@ -80,6 +80,9 @@ struct ContentView: View {
                 if showHistory {
                     Button(confirmClear ? "Clear all?" : "Clear") {
                         if confirmClear {
+                            // A double click must not answer its own question.
+                            let event = NSApp.currentEvent
+                            if let event, event.type == .leftMouseUp, event.clickCount > 1 { return }
                             store.clearHistory()
                             confirmClear = false
                         } else {
