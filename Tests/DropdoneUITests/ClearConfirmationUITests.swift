@@ -43,6 +43,54 @@ extension ContentViewUITests {
         assertClearAsksAgain(in: host, at: points.clear, store: store)
     }
 
+    func testClosingPanelCancelsClearConfirmation() throws {
+        let store = Store(fileURL: fileURL, archiveDelay: 0)
+        store.toggle(store.add(title: "Buy milk"))
+        store.toggle(store.add(title: "Call mom"))
+        store.add(title: "Still to do")
+
+        // The app keeps one popover and shows it again, so do the same here.
+        let anchor = hostView(for: store)
+        let popover = NSPopover()
+        popover.behavior = .applicationDefined
+        popover.animates = false
+        let controller = NSHostingController(rootView: ContentView(store: store))
+        popover.contentViewController = controller
+        addTeardownBlock { @MainActor in popover.close() }
+        let host = controller.view
+
+        show(popover, from: anchor)
+        try click(host, at: steadyFooterPoints(in: host).history)
+        XCTAssertTrue(waitForRows(2, in: host))
+        try click(host, at: steadyFooterPoints(in: host).clear)
+
+        popover.performClose(nil)
+        XCTAssertTrue(waitUntil { !popover.isShown && host.window?.isVisible != true })
+
+        // The panel opens on History again.
+        show(popover, from: anchor)
+        XCTAssertTrue(waitForRows(2, in: host))
+        try assertClearAsksAgain(in: host, at: steadyFooterPoints(in: host).clear, store: store)
+        XCTAssertEqual(store.items.map(\.title), ["Still to do"])
+    }
+
+    private func show(_ popover: NSPopover, from anchor: NSView) {
+        popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.alphaValue = 0
+    }
+
+    /// The panel is still laying itself out just after it opens, so wait until the footer stops moving.
+    private func steadyFooterPoints(in host: NSView) throws -> (history: NSPoint, clear: NSPoint) {
+        var last: NSPoint?
+        XCTAssertTrue(waitUntil {
+            host.window?.layoutIfNeeded()
+            let point = try? self.footerPoints(in: host).history
+            defer { last = point }
+            return point != nil && point == last
+        })
+        return try footerPoints(in: host)
+    }
+
     private func footerPoints(in host: NSView) throws -> (history: NSPoint, clear: NSPoint) {
         let moreMenu = try XCTUnwrap(firstSubview(of: NSPopUpButton.self, in: host))
         let menuFrame = moreMenu.convert(moreMenu.bounds, to: host)
