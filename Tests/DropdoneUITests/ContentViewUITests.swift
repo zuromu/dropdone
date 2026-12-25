@@ -155,7 +155,8 @@ final class ContentViewUITests: XCTestCase {
         testWindow.layoutIfNeeded()
         testWindow.displayIfNeeded()
         window = testWindow
-        pumpRunLoop()
+        // On macOS 26 a click sent the moment a window opens can get lost.
+        pumpRunLoop(for: 0.5)
         return hostingView
     }
 
@@ -339,6 +340,7 @@ extension ContentViewUITests {
         controller.view.window?.alphaValue = 0
 
         let menuFrame = try XCTUnwrap(settledMenuFrame(in: controller.view))
+        pumpRunLoop(for: 0.5)
         click(controller.view, at: NSPoint(x: 24, y: menuFrame.midY))
         XCTAssertEqual(
             store.items.count, 1,
