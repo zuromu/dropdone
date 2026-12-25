@@ -25,12 +25,12 @@ class PanelUITestCase: XCTestCase {
         super.tearDown()
     }
 
-    func hostView(for store: Store) -> NSHostingView<ContentView> {
+    func hostView(for store: Store, height: CGFloat = 320) -> NSHostingView<ContentView> {
         let hostingView = NSHostingView(rootView: ContentView(store: store))
-        hostingView.frame = NSRect(x: 0, y: 0, width: 320, height: 320)
+        hostingView.frame = NSRect(x: 0, y: 0, width: 320, height: height)
 
         let testWindow = NSWindow(
-            contentRect: NSRect(x: -10000, y: -10000, width: 320, height: 320),
+            contentRect: NSRect(x: -10000, y: -10000, width: 320, height: height),
             styleMask: [.borderless],
             backing: .buffered,
             defer: false
@@ -216,7 +216,7 @@ class PanelUITestCase: XCTestCase {
         click(rowView, at: NSPoint(x: cellMinX + 9, y: rowView.bounds.midY))
     }
 
-    func click(_ view: NSView, at pointInView: NSPoint, count: Int = 1) {
+    func click(_ view: NSView, at pointInView: NSPoint, count: Int = 1, pump: Bool = true) {
         guard let testWindow = view.window else {
             XCTFail("Missing window for view")
             return
@@ -257,7 +257,9 @@ class PanelUITestCase: XCTestCase {
                 testWindow.sendEvent(mouseUp)
             }
         }
-        pumpRunLoop()
+        if pump {
+            pumpRunLoop()
+        }
     }
 
     func doubleClick(_ view: NSView, at pointInView: NSPoint) {
