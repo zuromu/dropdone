@@ -4,6 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+- Checking off a row while you rename another row saves the rename
+
 ## [0.4.0]
 
 ### Added
