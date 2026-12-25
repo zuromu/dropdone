@@ -15,7 +15,14 @@ extension ContentViewUITests {
         click(host, at: NSPoint(x: menuFrame.minX - 36, y: menuFrame.midY))
         XCTAssertTrue(waitUntil { self.firstSubview(of: NSTableView.self, in: host)?.numberOfRows == 2 })
         let table = try XCTUnwrap(firstSubview(of: NSTableView.self, in: host))
-        let restorePoint = NSPoint(x: 24, y: table.convert(table.rect(ofRow: 0), to: host).midY)
+        // The list can still be sliding in, so read the row's place once it has stopped moving.
+        var row = NSRect.null
+        XCTAssertTrue(waitUntil {
+            let frame = table.convert(table.rect(ofRow: 0), to: host)
+            defer { row = frame }
+            return !frame.isEmpty && frame == row
+        })
+        let restorePoint = NSPoint(x: 24, y: row.midY)
 
         try sendQueuedClick(to: host, at: restorePoint, clickCount: 1)
         XCTAssertTrue(waitUntil { store.history.map(\.title) == ["Call mom"] && table.numberOfRows == 1 })
