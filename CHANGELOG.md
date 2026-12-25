@@ -4,6 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+- Adding an item to a long list scrolls all the way to the new text field, and a blank row you never typed in is dropped when you switch away
+
 ## [0.4.0]
 
 ### Added
