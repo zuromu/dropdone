@@ -357,7 +357,7 @@ extension ContentViewUITests {
     }
 
     /// The panel can still be laying itself out just after it opens, so wait until the menu stops moving.
-    private func settledMenuFrame(in root: NSView) -> NSRect? {
+    func settledMenuFrame(in root: NSView) -> NSRect? {
         var last: NSRect?
         let settled = waitUntil {
             root.window?.layoutIfNeeded()

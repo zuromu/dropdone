@@ -191,11 +191,14 @@ struct ContentView: View {
             scrollTask?.cancel()
             scrollTask = nil
             pendingNewItemID = nil
-            confirmClear = false
             if let id = editingID, !activeEditorIDs.contains(id) {
                 editingID = nil
             }
             discardUnmountedBlankItems()
+        }
+        // The popover keeps this view when it closes, so onDisappear cannot be relied on here.
+        .onReceive(NotificationCenter.default.publisher(for: NSPopover.willCloseNotification)) { _ in
+            confirmClear = false
         }
         .onChange(of: store.history) {
             confirmClear = false
