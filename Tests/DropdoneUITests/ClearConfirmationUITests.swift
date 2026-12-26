@@ -79,15 +79,10 @@ extension ContentViewUITests {
         popover.contentViewController?.view.window?.alphaValue = 0
     }
 
-    /// The panel is still laying itself out just after it opens, so wait until the footer stops moving.
+    /// Clicks can miss on a slow Mac until the panel has finished opening, so give it a moment after it settles.
     private func steadyFooterPoints(in host: NSView) throws -> (history: NSPoint, clear: NSPoint) {
-        var last: NSPoint?
-        XCTAssertTrue(waitUntil {
-            host.window?.layoutIfNeeded()
-            let point = try? self.footerPoints(in: host).history
-            defer { last = point }
-            return point != nil && point == last
-        })
+        _ = try XCTUnwrap(settledMenuFrame(in: host))
+        pumpRunLoop(for: 0.5)
         return try footerPoints(in: host)
     }
 
