@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.4.1]
+
 ### Fixed
 - Checking off a row while you rename another row saves the rename
 - Adding an item to a long list scrolls all the way to the new text field, and a blank row you never typed in is dropped when you switch away
@@ -75,7 +77,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Unit tests for the store
 - CI, CodeQL, and release workflows
 
-[Unreleased]: https://github.com/zuromu/dropdone/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/zuromu/dropdone/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/zuromu/dropdone/releases/tag/v0.4.1
 [0.4.0]: https://github.com/zuromu/dropdone/releases/tag/v0.4.0
 [0.3.0]: https://github.com/zuromu/dropdone/releases/tag/v0.3.0
 [0.2.0]: https://github.com/zuromu/dropdone/releases/tag/v0.2.0
