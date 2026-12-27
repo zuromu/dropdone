@@ -8,6 +8,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Checking off a row while you rename another row saves the rename
 - Adding an item to a long list scrolls all the way to the new text field, and a blank row you never typed in is dropped when you switch away
 - Closing the panel while Clear all? is showing now makes Clear ask again the next time
+- Closing the panel with the shortcut or Escape gives the keyboard back to the app you were typing in
 
 ## [0.4.0]
 

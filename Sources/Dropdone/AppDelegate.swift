@@ -4,13 +4,14 @@ import SwiftUI
 
 /// Owns the menu bar item and its panel, so the global shortcut can open and close it.
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let store = Store()
     private let popover = NSPopover()
     private var statusItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_: Notification) {
         popover.behavior = .transient
+        popover.delegate = self
         popover.contentViewController = NSHostingController(rootView: ContentView(store: store))
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -44,5 +45,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             NSApp.activate(ignoringOtherApps: true)
         }
+    }
+
+    /// Gives the keyboard back to the app you came from. Without this Dropdone stays active with no window,
+    /// and what you type next goes nowhere.
+    func popoverDidClose(_: Notification) {
+        // Not when the panel is open again already, or when a click has moved you to another app.
+        guard !popover.isShown, NSApp.isActive else { return }
+        NSApp.hide(nil)
+    }
+
+    /// Not hidden for longer than that, so the next press of the shortcut shows the panel as always.
+    func applicationDidHide(_: Notification) {
+        NSApp.unhideWithoutActivation()
     }
 }
