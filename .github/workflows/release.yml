@@ -16,13 +16,17 @@ jobs:
         run: brew install xcodegen
       - name: Generate the Xcode project
         run: xcodegen
+      - name: Test
+        run: xcodebuild test -scheme Dropdone -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
       - name: Build the app
         run: |
           xcodebuild build \
             -scheme Dropdone \
             -configuration Release \
-            -destination 'platform=macOS' \
+            -destination 'generic/platform=macOS' \
             -derivedDataPath build
+          # A plain macOS destination only builds for the chip of the runner, which leaves out Intel Macs.
+          lipo build/Build/Products/Release/Dropdone.app/Contents/MacOS/Dropdone -verify_arch x86_64
       - name: Zip the app
         run: |
           ditto -c -k --keepParent build/Build/Products/Release/Dropdone.app "Dropdone-${GITHUB_REF_NAME}.zip"
