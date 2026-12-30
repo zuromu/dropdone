@@ -120,7 +120,8 @@ struct ContentView: View {
                 Text("Your last changes are not saved. Is the disk full?")
                     .font(.callout)
                     .foregroundStyle(.red)
-                    .padding(.top, 8)
+                    .multilineTextAlignment(.center)
+                    .padding([.horizontal, .top], 12)
             }
 
             HStack(spacing: 16) {
