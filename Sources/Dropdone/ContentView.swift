@@ -116,6 +116,13 @@ struct ContentView: View {
                 .transition(.opacity)
             }
 
+            if store.saveFailed {
+                Text("Your last changes are not saved. Is the disk full?")
+                    .font(.callout)
+                    .foregroundStyle(.red)
+                    .padding(.top, 8)
+            }
+
             HStack(spacing: 16) {
                 if showHistory {
                     Button(confirmClear ? "Clear all?" : "Clear") {
