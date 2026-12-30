@@ -8,6 +8,8 @@ final class Store {
     private(set) var items: [Item] = []
     /// Updated when the undo time runs out, so the views refresh.
     private(set) var clock: Date
+    /// The last change is only in memory, for example because the disk is full. The next change tries again.
+    private(set) var saveFailed = false
 
     /// Seconds a checked item stays in the list, so a wrong click can be undone.
     static let archiveDelay: TimeInterval = 5
@@ -223,6 +225,7 @@ final class Store {
     }
 
     private func save() {
+        saveFailed = false
         do {
             let folder = fileURL.deletingLastPathComponent()
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -234,6 +237,7 @@ final class Store {
             // An atomic write replaces a link with a plain file, so write to the file it points to.
             try data.write(to: fileURL.resolvingSymlinksInPath(), options: .atomic)
         } catch {
+            saveFailed = true
             print("Could not save items: \(error)")
         }
     }

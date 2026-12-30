@@ -15,6 +15,24 @@ final class StorePersistenceTests: XCTestCase {
         super.tearDown()
     }
 
+    func testFailedSaveIsReportedUntilTheNextOneWorks() throws {
+        let folder = fileURL.deletingLastPathComponent()
+        let store = Store(fileURL: fileURL)
+        store.add(title: "Saved")
+        XCTAssertFalse(store.saveFailed)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
+        store.add(title: "Not saved yet")
+        XCTAssertTrue(store.saveFailed)
+        XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Saved"])
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        store.add(title: "Works again")
+        XCTAssertFalse(store.saveFailed)
+        XCTAssertEqual(Store(fileURL: fileURL).items.map(\.title), ["Saved", "Not saved yet", "Works again"])
+    }
+
     func testMoveIsSaved() {
         let store = Store(fileURL: fileURL)
         store.add(title: "a")

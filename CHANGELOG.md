@@ -4,6 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+- When your list cannot be saved, for example because the disk is full, the panel now says so
+
 ## [0.4.1]
 
 ### Fixed
