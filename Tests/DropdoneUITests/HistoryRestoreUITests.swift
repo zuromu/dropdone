@@ -40,4 +40,15 @@ extension ContentViewUITests {
         try sendClick(at: view.convert(point, to: nil), in: XCTUnwrap(view.window), clickCount: clickCount)
         pumpRunLoop()
     }
+
+    func testOnlyAnItemFromAnotherYearShowsItsYear() throws {
+        func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
+            try XCTUnwrap(Calendar.current.date(from: DateComponents(year: year, month: month, day: day, hour: 9)))
+        }
+        let newYear = try date(2027, 1, 1)
+        let dayBefore = try date(2026, 12, 31)
+
+        XCTAssertTrue(dayBefore.formatted(HistoryView.format(for: dayBefore, now: newYear)).contains("2026"))
+        XCTAssertFalse(dayBefore.formatted(HistoryView.format(for: dayBefore, now: dayBefore)).contains("2026"))
+    }
 }
