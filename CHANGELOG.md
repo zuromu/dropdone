@@ -6,6 +6,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 - When your list cannot be saved, for example because the disk is full, the panel now says so
+- Opening a new version while the old one still runs quits the old one first. Before, both saved over each other's list
+- History shows the year for items from another year
 
 ## [0.4.1]
 

@@ -4,6 +4,12 @@ import SwiftUI
 struct HistoryView: View {
     let store: Store
 
+    /// The day and time, or the day and year for an item from another year.
+    static func format(for date: Date, now: Date = .now) -> Date.FormatStyle {
+        let day = Date.FormatStyle.dateTime.day().month()
+        return Calendar.current.isDate(date, equalTo: now, toGranularity: .year) ? day.hour().minute() : day.year()
+    }
+
     var body: some View {
         List {
             ForEach(store.history) { item in
@@ -28,7 +34,7 @@ struct HistoryView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     if let date = item.completedAt {
-                        Text(date, format: .dateTime.day().month().hour().minute())
+                        Text(date, format: Self.format(for: date))
                             .font(.caption)
                             .foregroundStyle(.tertiary)
                     }

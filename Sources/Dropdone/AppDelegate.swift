@@ -5,9 +5,30 @@ import SwiftUI
 /// Owns the menu bar item and its panel, so the global shortcut can open and close it.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
-    private let store = Store()
+    private let store: Store
     private let popover = NSPopover()
     private var statusItem: NSStatusItem?
+
+    override init() {
+        Self.quitOlderCopies()
+        store = Store()
+        super.init()
+    }
+
+    /// After an update the old copy often still runs, and it would save its own list over this one.
+    /// It gets time to save what you were typing, because the store reads the file right after this.
+    private static func quitOlderCopies() {
+        let current = NSRunningApplication.current
+        let older = NSRunningApplication.runningApplications(withBundleIdentifier: current.bundleIdentifier ?? "")
+            .filter { $0 != current && ($0.launchDate ?? .distantPast) < (current.launchDate ?? .now) }
+        for copy in older {
+            copy.terminate()
+        }
+        let deadline = Date.now.addingTimeInterval(3)
+        while older.contains(where: { kill($0.processIdentifier, 0) == 0 }), Date.now < deadline {
+            usleep(50000)
+        }
+    }
 
     func applicationDidFinishLaunching(_: Notification) {
         popover.behavior = .transient
